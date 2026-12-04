@@ -1,0 +1,1248 @@
+<!DOCTYPE html>
+<html lang="ru"><head>
+<link rel="icon" href="c:\Users\zhers\Downloads\quiz.png">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Квиз-тренажер</title>
+<script id="theme-js">try{var t=localStorage.getItem('quizlib_theme');if(t==='dark'||(t!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}</script>
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<style id="app-style">
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light;
+ --side-w:280px;--maxw:clamp(1240px,64vw,1760px);--gap:1.25rem;--pad:clamp(1rem,2.2vw,2rem);--r:14px;
+ --bg:#f4f7fb;--surface:#fff;--surface2:#f8fafc;--border:#e3eaf2;--muted:#64748b;--accent:#0284c7;--soft:#e6f3fc;--btn:#0284c7;--btn-h:#0369a1}
+html.dark{--bg:#0b1322;--surface:#111c2e;--surface2:#16212f;--border:#223450;--muted:#94a3b8;--accent:#38bdf8;--soft:#13304d}
+*,*::before,*::after{box-sizing:border-box}
+html,body{height:100%}
+body{background:var(--bg);font-family:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;color:#0f172a;line-height:1.5;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+.fade{animation:f .25s ease}@keyframes f{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.fade{animation:none}}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.opt{transition:border-color .15s,background-color .15s}
+
+/* ===== Каркас: панель 280px + рабочая область ===== */
+#side{width:min(var(--side-w),88vw);flex:none;display:flex;flex-direction:column;height:100vh;height:100dvh;transition:transform .3s ease,margin-left .3s ease,visibility 0s}
+@media(min-width:768px){#side{width:var(--side-w)}
+ body.collapsed #side{margin-left:calc(var(--side-w)*-1);visibility:hidden;transition:transform .3s ease,margin-left .3s ease,visibility 0s .3s}}
+#side>div:first-child{padding:.85rem .85rem .5rem}
+#side>div:first-child>div:first-child{margin-bottom:.7rem}
+#side>div:first-child>button{padding:.55rem .75rem;font-size:.9rem}
+#side>div:first-child>button+button{margin-top:.4rem}
+#side>div.uppercase{padding:.4rem .85rem .25rem}
+#list{flex:1 1 auto;min-height:0;overflow-y:auto;padding:.25rem .6rem .6rem}
+#list>*+*{margin-top:.35rem!important}
+#list>div{padding:.4rem .6rem}
+#list .fb{margin-left:.5rem!important;padding-left:.4rem!important}
+#list .qi{padding:.35rem .5rem}
+#list .truncate{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;line-height:1.25}
+#side>div:last-child{display:grid;grid-template-columns:1fr 1fr;gap:.375rem;padding:.6rem .75rem}
+#side>div:last-child>*{margin:0!important}
+#side>div:last-child>button{padding:.4rem .5rem;font-size:.75rem;line-height:1.1rem}
+#side>div:last-child>button:last-of-type{grid-column:1/-1}
+main{min-width:0;overflow-x:hidden}
+.topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:.75rem;height:52px;padding:0 var(--pad);background:var(--bg);border-bottom:1px solid var(--border)}
+.tbtn{width:36px;height:36px;flex:none;border-radius:10px;display:grid;place-items:center;background:var(--surface);border:1px solid var(--border);color:var(--accent);line-height:1;cursor:pointer}
+.tbtn:hover{background:var(--soft)}
+.topbar .brand{display:none;font-weight:700}
+body.collapsed .topbar .brand{display:block}
+@media(max-width:767px){.topbar .brand{display:block}}
+#view{width:100%;padding:var(--pad);container-name:v;container-type:inline-size}
+.pg{width:100%;max-width:var(--maxw);margin-inline:auto}
+body.collapsed .pg{--maxw:clamp(1240px,78vw,2000px)}
+body .pg.pg-narrow{--maxw:clamp(1000px,44vw,1200px)}
+body .pg.pg-run{--maxw:clamp(1120px,50vw,1360px)}
+#view h1{font-size:clamp(1.6rem,2vw,2rem);line-height:1.2;letter-spacing:-.02em;font-weight:700}
+.ct{font-size:1rem;font-weight:700;margin-bottom:.9rem}
+.muted{color:var(--muted)}.sm{font-size:.8125rem}
+.card,#view .rounded-2xl{border-radius:var(--r)}
+.card{background:var(--surface);border:1px solid var(--border);padding:clamp(1rem,1.8vw,1.5rem);box-shadow:0 1px 2px rgba(15,23,42,.04)}
+#view .shadow-sm{box-shadow:0 1px 2px rgba(15,23,42,.05)}
+#view .border-sky-100{border-color:var(--border)}
+.btn,.btn-2{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;padding:.6rem 1.1rem;border-radius:10px;font-weight:600;font-size:.9rem;cursor:pointer;transition:background-color .15s}
+.btn{background:var(--btn);color:#fff}.btn:hover{background:var(--btn-h)}
+.btn-2{background:var(--surface);color:var(--accent);border:1px solid var(--border)}.btn-2:hover{background:var(--soft)}
+.btn-lg{width:100%;padding:.85rem}
+#side button[class*="bg-gradient-to-r"],#view button[class*="bg-gradient-to-r"],#modal button[class*="bg-gradient-to-r"]{background-image:none;background-color:var(--btn);box-shadow:none}
+#side button[class*="bg-gradient-to-r"]:hover,#view button[class*="bg-gradient-to-r"]:hover{background-color:var(--btn-h);filter:none}
+.bar{display:block;height:.5rem;border-radius:99px;background:var(--soft);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:inherit;background:var(--btn)}
+
+/* ===== Дашборд ===== */
+.dash{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:var(--gap)}
+.dash>*{grid-column:1/-1}
+.d-hero{display:flex;flex-wrap:wrap;gap:1rem 2rem;align-items:flex-end;justify-content:space-between}
+.d-actions{display:flex;flex-wrap:wrap;gap:.6rem}
+.stat{display:flex;flex-direction:column;gap:.15rem}
+.stat .sv{font-size:2rem;font-weight:700;line-height:1.15;letter-spacing:-.02em}
+.stat .sv small{font-size:1rem;color:var(--muted);font-weight:600}
+.d-rev{display:flex;flex-direction:column;align-items:flex-start;gap:1rem}
+.d-rev .ct{margin:0}
+.rv-main{display:flex;gap:1rem;align-items:center}
+.rv-n{font-size:3rem;font-weight:800;line-height:1;color:var(--accent);min-width:3rem}
+.rv-t{font-weight:700;font-size:1.05rem}
+.chips{display:flex;flex-wrap:wrap;gap:.6rem}
+.chip{display:flex;flex-direction:column;padding:.5rem .85rem;border-radius:10px;background:var(--surface2);border:1px solid var(--border);min-width:92px}
+.chip b{font-size:1.15rem}.chip span{font-size:.75rem;color:var(--muted)}
+.rrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(60px,110px) 2.75rem;gap:.75rem;align-items:center;padding:.4rem 0}
+.rrow .rt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.9rem}
+.rrow b{text-align:right;font-size:.9rem}
+.rgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:.9rem}
+.rc{text-align:left;display:flex;flex-direction:column;gap:.4rem;padding:1rem;border-radius:12px;background:var(--surface2);border:1px solid var(--border);transition:border-color .15s}
+.rc:hover{border-color:var(--accent)}
+.rc-t{font-weight:600;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;line-height:1.3}
+.rc .bar{margin-top:auto}
+.empty{text-align:center;padding:1.5rem 1rem}
+@container v (min-width:560px){.dash>.stat{grid-column:span 6}}
+@container v (min-width:1400px){.dash>.d-rev{grid-column:span 5}.dash>.d-res{grid-column:span 7}}
+@container v (min-width:900px){.dash>.stat{grid-column:span 3}.dash>.d-rev{grid-column:span 7}.dash>.d-res{grid-column:span 5}}
+
+/* ===== Открытый квиз ===== */
+.vq-open{display:grid;gap:var(--gap)}
+.vq-open h1{margin:.2rem 0 0;overflow-wrap:anywhere}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.6rem;margin:1.25rem 0}
+.tile{display:flex;flex-direction:column;padding:.75rem;border-radius:10px;background:var(--surface2);border:1px solid var(--border)}
+.tile b{font-size:1.5rem;line-height:1.2}.tile span{font-size:.75rem;color:var(--muted)}
+.opts-set{display:grid;gap:.75rem;margin-bottom:1.25rem}
+.sw{display:flex;align-items:center;gap:.75rem;padding:.7rem .9rem;border:1px solid var(--border);border-radius:10px;cursor:pointer;background:var(--surface2)}
+@container v (min-width:760px){.vq-open{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}}
+
+/* ===== Прохождение ===== */
+.run{display:grid;gap:var(--gap);grid-template-columns:minmax(0,1fr)}
+.run .rs{order:-1}
+.qcard{padding:clamp(1.25rem,2.4vw,2rem)}
+.qsrc{font-size:.8rem;font-weight:600;color:var(--accent);margin-bottom:.4rem}
+.qtext{font-size:clamp(1.15rem,1.6vw,1.45rem);line-height:1.4;font-weight:650;max-width:72ch}
+.qhint{font-size:.8rem;color:var(--accent);margin-top:.4rem}
+#opts .opt{display:flex;gap:.8rem;align-items:flex-start;padding:.8rem 1rem;line-height:1.4}
+.ol{flex:none;width:1.6rem;height:1.6rem;border-radius:8px;display:grid;place-items:center;font-size:.8rem;font-weight:700;background:var(--soft);color:var(--accent)}
+.ot{min-width:0;overflow-wrap:anywhere}
+.rs-n{font-size:2rem;font-weight:800;line-height:1.1}.rs-n small{font-size:1rem;color:var(--muted);font-weight:600}
+.rs .bar{margin:.7rem 0}
+.rs-row{display:flex;justify-content:space-between;padding:.4rem 0;border-top:1px solid var(--border);font-size:.9rem}
+.rs-exit{width:100%;margin-top:.9rem}
+@container v (max-width:859px){.run .rs{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem 1rem;padding:.7rem 1rem}.run .rs>.muted{display:none}.rs-n{font-size:1.25rem}.rs .bar{flex:1 1 140px;margin:0}.rs-row{border:0;padding:0;gap:.4rem}.rs-exit{width:auto;margin:0;padding:.4rem .8rem}}
+@container v (min-width:860px){.run{grid-template-columns:minmax(0,1fr) 250px;align-items:start}.run .rs{order:0;position:sticky;top:calc(52px + var(--gap))}}
+
+/* ===== Результаты и «Повторение»: сводка + список ===== */
+.split{display:grid;column-gap:var(--gap);grid-template-columns:minmax(0,1fr);align-items:start}
+.split>*{margin:0 0 var(--gap)!important}
+@container v (min-width:900px){.split{grid-template-columns:minmax(300px,360px) minmax(0,1fr)}
+ .split>:first-child{grid-column:1;grid-row:1/span 40;position:sticky;top:calc(52px + var(--gap))}
+ .split>:not(:first-child){grid-column:2}
+ .split .sm\:grid-cols-2{grid-template-columns:minmax(0,1fr)}}
+
+/* ===== Создание ===== */
+.vq-create>*+*{margin-top:1.25rem}
+.vq-cols{display:grid;gap:var(--gap);grid-template-columns:minmax(0,1fr)}
+.vq-col>*+*{margin-top:1.25rem}
+#ctext{height:clamp(260px,50vh,600px)}
+@container v (min-width:960px){.vq-cols{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:start}}
+
+
+/* папки и перетаскивание */
+#list>div.fld,#list>div.root{padding:0}
+#list .qi{padding:.4rem .625rem}
+#list .qi,#list .fh{user-select:none;-webkit-user-select:none}
+#list .dh{cursor:grab;touch-action:none;color:#cbd5e1;padding:.25rem .15rem;line-height:1;font-size:.8rem;letter-spacing:-.15em}
+#list .qi:hover .dh,#list .fh:hover .dh{color:#38bdf8}
+#list .qi.dragging,#list .fld.dragging{opacity:.35}
+.dg-ghost{position:fixed;z-index:100;pointer-events:none;opacity:.92;box-shadow:0 8px 24px rgba(14,116,144,.3);border-radius:.75rem;background:#fff;margin:0!important}
+#list .drop-before{box-shadow:0 -3px 0 0 #0ea5e9}
+#list .drop-after{box-shadow:0 3px 0 0 #0ea5e9}
+#list .drop-into{outline:2px dashed #0ea5e9;outline-offset:-2px;background:#e0f2fe;border-radius:.75rem}
+body.dragmode,body.dragmode *{cursor:grabbing!important;user-select:none!important;-webkit-user-select:none!important}
+
+/* ===== Тёмная тема (включается классом dark на <html>) ===== */
+html.dark{color-scheme:dark}
+html.dark body{background:var(--bg);color:#e2e8f0}
+/* фоны */
+html.dark .bg-white{background-color:#111c2e}
+html.dark .bg-white\/90{background-color:rgba(14,24,40,.92)}
+html.dark .bg-sky-50{background-color:#12233a}
+html.dark .bg-sky-50\/50{background-color:rgba(18,35,58,.5)}
+html.dark .bg-sky-50\/60{background-color:rgba(18,35,58,.6)}
+html.dark .bg-sky-100{background-color:#17304d}
+html.dark .bg-sky-100\/70{background-color:rgba(23,48,77,.7)}
+html.dark .bg-slate-50{background-color:#16212f}
+html.dark .hover\:bg-sky-50:hover{background-color:#16304d}
+html.dark .hover\:bg-sky-100:hover{background-color:#1d3a5c}
+html.dark .hover\:bg-sky-200:hover{background-color:#234670}
+/* рамки */
+html.dark .border-sky-100{border-color:#1e3553}
+html.dark .border-sky-200{border-color:#27466b}
+html.dark .border-sky-300{border-color:#2f5683}
+html.dark .hover\:border-sky-300:hover{border-color:#3b6aa0}
+html.dark .border-slate-100{border-color:#1e293b}
+html.dark .shadow-sky-200{--tw-shadow-color:rgba(14,165,233,.22)}
+/* текст */
+html.dark .text-sky-900{color:#e0f2fe}
+html.dark .text-sky-800{color:#bae6fd}
+html.dark .text-sky-700{color:#7dd3fc}
+html.dark .text-sky-600,html.dark .hover\:text-sky-600:hover{color:#38bdf8}
+html.dark .text-sky-500{color:#38bdf8}
+html.dark .text-slate-800{color:#e2e8f0}
+html.dark .text-slate-700{color:#cbd5e1}
+html.dark .text-slate-600{color:#b3bfd0}
+html.dark .text-slate-500{color:#94a3b8}
+html.dark .text-slate-400{color:#7b8aa0}
+html.dark .text-slate-300{color:#5b6b82}
+html.dark .text-cyan-600{color:#22d3ee}
+/* состояния ответов и предупреждения */
+html.dark .bg-emerald-50{background-color:rgba(16,185,129,.12)}
+html.dark .bg-emerald-100{background-color:rgba(16,185,129,.22)}
+html.dark .hover\:bg-emerald-200:hover{background-color:rgba(16,185,129,.32)}
+html.dark .text-emerald-900{color:#a7f3d0}
+html.dark .text-emerald-800{color:#6ee7b7}
+html.dark .text-emerald-600{color:#34d399}
+html.dark .bg-red-100{background-color:rgba(239,68,68,.22)}
+html.dark .border-red-100{border-color:rgba(239,68,68,.3)}
+html.dark .text-red-900{color:#fecaca}
+html.dark .text-red-500{color:#f87171}
+html.dark .bg-amber-50{background-color:rgba(245,158,11,.12)}
+html.dark .bg-amber-100{background-color:rgba(245,158,11,.22)}
+html.dark .hover\:bg-amber-200:hover{background-color:rgba(245,158,11,.32)}
+html.dark .border-amber-200{border-color:rgba(245,158,11,.35)}
+html.dark .text-amber-900{color:#fde68a}
+html.dark .text-amber-800{color:#fcd34d}
+html.dark .text-amber-700,html.dark .text-amber-600{color:#fbbf24}
+/* собственные стили интерфейса */
+html.dark #list .dh{color:#3b5878}
+html.dark #list .qi:hover .dh,html.dark #list .fh:hover .dh{color:#38bdf8}
+html.dark .dg-ghost{background:#12233a}
+html.dark #list .drop-into{background:#17304d}
+html.dark select,html.dark input:not([type=checkbox]),html.dark textarea{color:#e2e8f0}
+html.dark ::placeholder{color:#64748b}
+.themeBtn{line-height:1;transition:background-color .15s}
+</style>
+</head>
+<body>
+<div class="flex h-full">
+  <div id="overlay" class="fixed inset-0 bg-slate-900/40 z-30 hidden md:hidden" onclick="toggleMenu(false)"></div>
+  <aside id="side" class="fixed md:static z-40 inset-y-0 left-0 w-72 -translate-x-full md:translate-x-0 transition-transform bg-white/90 backdrop-blur border-r border-sky-100 flex flex-col" style="padding-top:env(safe-area-inset-top,0px)">
+    <div class="p-4">
+      <div class="flex items-center gap-2 mb-4"><div class="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-400 to-blue-600 text-white grid place-items-center font-bold">Q</div><div class="font-bold text-lg text-sky-900">Квиз-тренажер</div><button onclick="toggleSide()" title="Свернуть панель" aria-label="Свернуть панель" class="tbtn ml-auto">«</button></div>
+      <button onclick="showCreate()" class="w-full py-3 rounded-xl font-semibold text-white bg-gradient-to-r from-sky-500 via-cyan-500 to-blue-600 shadow-lg shadow-sky-200 hover:brightness-110 active:scale-[.98] transition">+ Создать квиз</button>
+      <button id="revBtn" onclick="showReview()" class="w-full mt-2 py-3 rounded-xl font-semibold text-sky-700 bg-sky-50 border border-sky-200 hover:bg-sky-100 active:scale-[.98] transition flex items-center justify-center gap-2">🔁 Повторение <span id="revBadge" class="hidden min-w-[1.5rem] px-1.5 py-0.5 rounded-full bg-sky-500 text-white text-xs font-bold leading-none text-center"></span></button>
+    </div>
+    <div class="px-4 text-xs font-semibold uppercase tracking-wider text-sky-500 flex items-center justify-between"><span>Мои квизы</span><button onclick="addFolder()" title="Создать папку" class="normal-case tracking-normal px-2 py-0.5 rounded-lg text-xs font-medium text-sky-700 bg-sky-50 border border-sky-200 hover:bg-sky-100">📁 + Папка</button></div>
+    <div id="list" class="flex-1 overflow-y-auto p-3 space-y-2"></div>
+    <div class="p-4 border-t border-sky-100 space-y-2">
+      <button onclick="exportDb()" class="w-full py-2 rounded-lg text-sm font-medium text-sky-700 bg-sky-50 hover:bg-sky-100">Экспорт базы (JSON)</button>
+      <button onclick="document.getElementById('imp').click()" class="w-full py-2 rounded-lg text-sm font-medium text-sky-700 bg-sky-50 hover:bg-sky-100">Импорт базы</button>
+      <input id="imp" type="file" accept=".json,application/json" class="hidden" onchange="importDb(this)">
+      <button onclick="buildSite()" class="w-full py-2 rounded-lg text-sm font-semibold text-white bg-gradient-to-r from-cyan-500 to-blue-600 hover:brightness-110">Скачать сайт (index.html + quizzes.json)</button>
+    </div>
+  </aside>
+
+  <main class="flex-1 overflow-y-auto">
+    <div class="topbar">
+      <button onclick="toggleSide()" title="Показать или скрыть панель" aria-label="Показать или скрыть панель" class="tbtn">☰</button>
+      <div class="brand">Квиз-тренажер</div>
+      <button onclick="toggleTheme()" title="Тёмная / светлая тема" aria-label="Переключить тему" class="themeBtn tbtn ml-auto">🌙</button>
+    </div>
+    <div id="baseWarn"></div>
+    <div id="view"></div>
+  </main>
+</div>
+
+<div id="modal" class="fixed inset-0 z-50 bg-slate-900/50 hidden items-center justify-center p-4">
+  <div class="bg-white rounded-2xl p-5 w-full max-w-lg shadow-2xl">
+    <div id="mtitle" class="font-bold text-sky-900 mb-2">Резервная копия базы</div>
+    <div id="msite" class="hidden mb-3">
+      <div class="text-sm text-slate-600 rounded-lg bg-sky-50 border border-sky-100 p-3">Чтобы сайт работал, нужны <b>два файла</b>: <b>index.html</b> — интерфейс и код, <b>quizzes.json</b> — база квизов (все квизы из вашего браузера). Положите их в <b>одну папку</b>, например в корень репозитория GitHub Pages. Если загрузить только index.html, сайт покажет ошибку загрузки базы.</div>
+      <div class="flex gap-2 mt-3"><button id="mtab0" onclick="showSiteFile(0)" class="px-3 py-1.5 rounded-lg text-sm font-medium bg-sky-500 text-white">index.html</button><button id="mtab1" onclick="showSiteFile(1)" class="px-3 py-1.5 rounded-lg text-sm font-medium bg-sky-100 text-sky-700 hover:bg-sky-200">quizzes.json</button></div>
+    </div>
+    <textarea id="exp" readonly="" class="w-full h-48 text-xs font-mono p-3 rounded-lg border border-sky-200 bg-sky-50"></textarea>
+    <div class="flex flex-wrap gap-2 mt-3 justify-end">
+      <button id="mboth" onclick="dlBoth()" class="hidden px-4 py-2 rounded-lg bg-gradient-to-r from-cyan-500 to-blue-600 text-white font-medium">Скачать оба файла</button>
+      <button onclick="copyExp()" class="px-4 py-2 rounded-lg bg-sky-100 text-sky-700 font-medium">Копировать</button>
+      <button id="mdl" onclick="dlExp()" class="px-4 py-2 rounded-lg bg-sky-500 text-white font-medium">Скачать файл</button>
+      <button onclick="closeModal()" class="px-4 py-2 rounded-lg text-slate-500">Закрыть</button>
+    </div>
+  </div>
+</div>
+
+<script id="app-js">
+const SRC_HTML=document.documentElement.outerHTML;
+const SITE_ID='';/* необязательный свой идентификатор; если пусто — префикс строится по пути страницы */
+function getStoragePrefix(){
+  if(SITE_ID)return 'quizlib::'+SITE_ID;
+  let p='/';
+  try{p=decodeURIComponent(location.pathname)}catch(e){p=location.pathname||'/'}
+  p=p.replace(/\/index\.html?$/i,'').replace(/\/+$/,'')||'/';
+  return 'quizlib::'+p;
+}
+const PREFIX=getStoragePrefix();
+const KEY=PREFIX+'_quizzes',DELKEY=PREFIX+'_deleted',FKEY=PREFIX+'_folders';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const plural=(n,f)=>{const m=n%100,d=n%10;return n+' '+(m>10&&m<20?f[2]:d==1?f[0]:d>1&&d<5?f[1]:f[2])};
+
+const DEMO=`Какая планета Солнечной системы самая большая?
+[-] Земля
+[-] Марс
+[+] Юпитер
+[-] Венера
+===
+Какие из этих языков являются языками программирования?
+[+] Python
+[-] HTML-разметка (не язык программирования)
+[+] JavaScript
+[-] Кофе
+===
+Чему равно 12 - 5 + 3?
+[-] 4
+[-] 14
+[+] 10
+[-] 20
+===
+Какие цвета входят в радугу?
+[+] Голубой
+[+] Оранжевый
+[-] Розовый
+[+] Фиолетовый`;
+
+const AI_PROMPT=[
+'Составь тест по теме или материалу, который я пришлю ниже. Строго соблюдай формат:',
+'1. Каждый вопрос записывай в ОДНУ строку, без нумерации.',
+'2. Сразу под вопросом идут варианты ответов, каждый в одной строке. Правильный вариант начинается с [+] , неправильный — с [-] .',
+'3. Правильных вариантов может быть один или несколько. Расставляй правильные ответы на разных позициях, не ставь их всегда первыми.',
+'4. Вопросы разделяй строкой === . После последнего вопроса === НЕ ставь.',
+'5. Никакой Markdown-разметки (без **, #, списков, нумерации, блоков кода), без пояснений до и после теста, без пустых строк.',
+'',
+'Пример:',
+'Столица Франции?',
+'[-] Берлин',
+'[+] Париж',
+'[-] Рим',
+'===',
+'Какие числа простые?',
+'[+] 2',
+'[-] 4',
+'[+] 3'
+].join('\n');
+function copyPrompt(){const t=document.getElementById('aiprompt');t.select();try{navigator.clipboard.writeText(t.value)}catch(e){document.execCommand('copy')}}
+
+function parse(text){
+  const blocks=text.replace(/\r/g,'').split(/^[ \t]*===[ \t]*$/m).map(b=>b.trim());const qs=[];let skipped=0;
+  for(const b of blocks){
+    const lines=b.split('\n').map(l=>l.trim()).filter(Boolean);if(!lines.length)continue;
+    let q='';const opts=[];
+    for(const l of lines){
+      const m=l.match(/^\[([+\-])\]\s*(.*)$/);
+      if(m){opts.push({t:m[2],c:m[1]==='+'})}
+      else if(!opts.length){q+=(q?' ':'')+l}
+      else opts[opts.length-1].t+=' '+l;
+    }
+    if(!q||opts.length<2||!opts.some(o=>o.c)){skipped++;continue}
+    qs.push({q,opts});
+  }
+  return{qs,skipped};
+}
+
+let db=[];
+let hadLocal=false;/* в этом браузере уже были сохранённые данные (localStorage) */
+const BASE_FILE='quizzes.json';/* база квизов: лежит в одной папке с index.html */
+function loadLocal(){
+  try{const r=localStorage.getItem(KEY);if(r){const p=JSON.parse(r);if(Array.isArray(p)){db=p;hadLocal=true}}}catch(e){}
+}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}}
+
+/* ---------- База квизов (quizzes.json) ----------
+   Квизы хранятся не в HTML, а в файле quizzes.json рядом с index.html. При запуске он загружается через fetch()
+   и объединяется с данными из localStorage по id квизов:
+     • квиз, который уже есть у пользователя, не перезаписывается (его правки сохраняются), из файла переносится
+       только более свежий прогресс интервального повторения (carryProgress);
+     • новые квизы из файла добавляются в конец списка;
+     • квизы, удалённые пользователем (DELKEY), не возвращаются.
+   Если файл не загрузился: при наличии локальных данных сайт работает с ними и показывает предупреждение,
+   иначе показывается экран ошибки с кнопками «Повторить» и «Выбрать quizzes.json вручную». */
+/* Сериализация базы: один вопрос — одна строка (читаемо и удобно для сравнения версий) */
+function stringifyBase(arr){
+  const I='  ';
+  return '[\n'+arr.map(z=>{
+    const body=Object.keys(z).filter(k=>z[k]!==undefined).map(k=>{
+      if(k==='questions'&&Array.isArray(z[k])){
+        return z[k].length
+          ?I+I+JSON.stringify(k)+': [\n'+z[k].map(q=>I+I+I+JSON.stringify(q)).join(',\n')+'\n'+I+I+']'
+          :I+I+JSON.stringify(k)+': []';
+      }
+      return I+I+JSON.stringify(k)+': '+JSON.stringify(z[k]);
+    }).join(',\n');
+    return I+'{\n'+body+'\n'+I+'}';
+  }).join(',\n')+'\n]\n';
+}
+
+/* Приводит содержимое quizzes.json к массиву квизов (допустим массив [...] или объект {"quizzes":[...]}).
+   Бросает Error с понятным текстом. Квизы без id/названия/списка вопросов и повторы id пропускаются. */
+function normalizeBase(data){
+  const arr=Array.isArray(data)?data:(data&&Array.isArray(data.quizzes)?data.quizzes:null);
+  if(!arr)throw new Error('В файле не найден список квизов: ожидается массив [...] или объект вида {"quizzes":[...]}.');
+  const out=[],seen=new Set();
+  for(const z of arr){
+    if(!z||typeof z!=='object'||!z.id||!z.title||!Array.isArray(z.questions))continue;
+    if(seen.has(z.id))continue;
+    seen.add(z.id);out.push(z);
+  }
+  return out;
+}
+async function fetchBase(){
+  let resp;
+  try{resp=await fetch(BASE_FILE,{cache:'no-cache'})}
+  catch(e){
+    throw new Error(location.protocol==='file:'
+      ?'Страница открыта как локальный файл (file://), а браузер не разрешает ей читать соседний файл quizzes.json. Откройте сайт по адресу в интернете (GitHub Pages) или через локальный сервер.'
+      :'Не удалось связаться с сервером. Проверьте интернет-соединение и повторите попытку.');
+  }
+  if(!resp.ok)throw new Error(resp.status===404
+    ?'Файл quizzes.json не найден. Он должен лежать в той же папке, что и index.html.'
+    :'Сервер ответил ошибкой '+resp.status+' при загрузке файла quizzes.json.');
+  let data;
+  try{data=await resp.json()}
+  catch(e){throw new Error('Файл quizzes.json повреждён: это некорректный JSON ('+e.message+').')}
+  return normalizeBase(data);
+}
+/* Объединение базы с локальными данными. Возвращает ничего; db и localStorage обновляются. */
+function applyBase(base){
+  if(base.length){
+    let del=[];try{del=JSON.parse(localStorage.getItem(DELKEY)||'[]')}catch(e){}
+    for(const z of base){
+      const ex=db.find(x=>x.id===z.id);
+      if(ex){if(Array.isArray(ex.questions)&&Array.isArray(z.questions))carryProgress(z.questions,ex.questions)}
+      else if(!del.includes(z.id))db.push(JSON.parse(JSON.stringify(z)));
+    }
+    save();
+  }else if(!hadLocal&&!db.length){/* база пуста и у пользователя ничего нет — показываем демо-квиз */
+    db=[{id:'demo',title:'Демо-квиз: общие знания',questions:parse(DEMO).qs,best:null}];save();
+  }
+}
+function showBoot(msg){
+  $('view').innerHTML='<div id="bootMsg" class="fade text-center py-16 text-slate-500"><div class="text-4xl mb-3">⏳</div>'+esc(msg||'Загрузка квизов…')+'</div>';
+}
+function showBaseError(msg){
+  renderList();
+  $('view').innerHTML=`<div id="baseErr" class="fade max-w-xl mx-auto bg-white rounded-2xl border border-red-100 shadow-sm p-6 md:p-8">
+   <div class="text-4xl mb-2">⚠️</div>
+   <h1 class="text-xl font-bold text-slate-800">Не удалось загрузить базу квизов</h1>
+   <p class="text-slate-600 mt-2">${esc(msg)}</p>
+   <ul class="text-sm text-slate-500 mt-4 list-disc pl-5 space-y-1">
+    <li>Файл <code>quizzes.json</code> должен лежать в одной папке с <code>index.html</code>.</li>
+    <li>На GitHub Pages загрузите оба файла в репозиторий и подождите 1–2 минуты, пока сайт обновится.</li>
+    <li>Не открывайте <code>index.html</code> двойным щелчком (file://): браузер запрещает такой странице читать соседние файлы.</li></ul>
+   <div class="flex flex-col sm:flex-row gap-2 mt-5">
+    <button onclick="retryBase()" class="flex-1 py-3 rounded-xl text-white font-semibold bg-gradient-to-r from-sky-500 to-blue-600">Повторить загрузку</button>
+    <label class="flex-1 py-3 rounded-xl font-semibold text-center text-sky-700 bg-sky-100 hover:bg-sky-200 cursor-pointer">Выбрать quizzes.json вручную<input type="file" accept=".json,application/json" class="hidden" onchange="loadBaseFile(this)"></label></div>
+   <p class="text-xs text-slate-400 mt-4">Пока база не загружена, можно создать квиз с нуля или импортировать резервную копию — кнопки в меню слева.</p></div>`;
+}
+/* Предупреждение над содержимым: сайт работает на локальных данных, но quizzes.json не загрузился */
+function setBaseWarn(msg){
+  const el=$('baseWarn');if(!el)return;
+  if(!msg){el.innerHTML='';return}
+  el.innerHTML=`<div class="max-w-3xl mx-auto px-4 md:px-8 pt-4"><div class="rounded-xl border border-amber-200 bg-amber-50 text-amber-900 text-sm p-4">
+   <div class="font-semibold">⚠️ База квизов (quizzes.json) не загружена</div>
+   <div class="mt-1">${esc(msg)}</div>
+   <div class="mt-1 text-amber-700">Показаны квизы, сохранённые в этом браузере.</div>
+   <div class="flex flex-wrap gap-2 mt-3">
+    <button onclick="retryBase()" class="px-3 py-1.5 rounded-lg bg-amber-100 hover:bg-amber-200 font-medium">Повторить</button>
+    <label class="px-3 py-1.5 rounded-lg bg-amber-100 hover:bg-amber-200 font-medium cursor-pointer">Выбрать quizzes.json<input type="file" accept=".json,application/json" class="hidden" onchange="loadBaseFile(this)"></label></div></div></div>`;
+}
+/* База получена: объединяем, чиним старые данные, перерисовываем */
+function acceptBase(base){
+  applyBase(base);
+  if(srNormalizeAll())save();/* миграция: старые данные без q.sr остаются нетронутыми, повреждённый прогресс чистится */
+  setBaseWarn('');renderList();
+  if($('bootMsg')||$('baseErr'))home();else updateBadge();
+}
+/* База не получена */
+function baseFailed(e){
+  const msg=e&&e.message?e.message:String(e);
+  if(hadLocal||db.length){
+    if(srNormalizeAll())save();
+    setBaseWarn(msg);renderList();
+    if($('bootMsg')||$('baseErr'))home();
+  }else showBaseError(msg);
+}
+async function retryBase(){
+  if($('baseErr'))showBoot('Повторная загрузка…');
+  try{acceptBase(await fetchBase())}catch(e){baseFailed(e)}
+}
+async function loadBaseFile(inp){/* ручной выбор quizzes.json, если автоматическая загрузка невозможна */
+  const f=inp.files[0];if(!f)return;
+  try{acceptBase(normalizeBase(JSON.parse(await f.text())))}
+  catch(e){alert('Не удалось прочитать файл: '+(e instanceof SyntaxError?'это некорректный JSON':e.message))}
+  inp.value='';
+}
+async function boot(){
+  loadFolders();loadLocal();
+  renderList();showBoot('Загрузка квизов…');
+  try{acceptBase(await fetchBase())}catch(e){baseFailed(e)}
+}
+
+/* ---------- Интервальное повторение (Spaced Repetition) ----------
+   Прогресс хранится прямо в вопросе: q.sr = {streak,due,ts,total,wrong,hist,ivl,ease,lapses,rl}
+     streak — число правильных ответов подряд, due — дата следующего повторения (локальный день YYYY-MM-DD),
+     ivl — текущий интервал (дней), ease — коэффициент лёгкости вопроса, lapses — число «провалов» после выучивания,
+     rl — вопрос после ошибки ждёт подтверждения на следующий день, ts — время последнего ответа, total/wrong — всего ответов/ошибок, hist — последние ответы [время, верно, засчитан].
+   Так прогресс автоматически попадает в localStorage, JSON-экспорт и quizzes.json (кнопка «Скачать сайт»). */
+const SR_INTERVALS=[1,1,3,7,14,30];/* только для миграции старого прогресса: число верных подряд → интервал (дн.) */
+const SR_EASE0=2.3,SR_EASE_MIN=1.3,SR_EASE_MAX=3.0;/* коэффициент лёгкости: на сколько растёт интервал после верного ответа */
+const SR_MAX_IVL=180;/* потолок интервала, дней */
+const SR_LAPSE=0.3;/* при ошибке интервал умножается на это число (30 дн → 9 дн) вместо полного сброса */
+const SR_MATURE=21;/* интервал от 21 дня — вопрос считается выученным */
+const SR_LEECH=4;/* столько провалов — вопрос помечается как «трудный» */
+const SRLIM_KEY=PREFIX+'_srlimit';
+const RECENT_KEY=PREFIX+'_recent';
+const SR_HIST_MAX=20;
+const Q_FORMS=['вопрос','вопроса','вопросов'];
+const pad2=n=>String(n).padStart(2,'0');
+const dayStr=d=>d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate());
+const today=()=>dayStr(new Date());
+function addDays(ds,n){const p=ds.split('-').map(Number);return dayStr(new Date(p[0],p[1]-1,p[2]+n))}
+function dayDiff(a,b){const u=s=>{const p=s.split('-').map(Number);return Date.UTC(p[0],p[1]-1,p[2])};return Math.round((u(b)-u(a))/864e5)}
+function isDay(s){
+  if(typeof s!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(s))return false;
+  const p=s.split('-').map(Number),d=new Date(p[0],p[1]-1,p[2]);
+  return d.getFullYear()===p[0]&&d.getMonth()===p[1]-1&&d.getDate()===p[2];
+}
+const fmtDay=ds=>{const p=ds.split('-').map(Number);return new Date(p[0],p[1]-1,p[2]).toLocaleDateString('ru-RU',{day:'numeric',month:'long'})};
+function whenText(ds){
+  const n=dayDiff(today(),ds);
+  if(n<=0)return 'сегодня';
+  if(n===1)return 'завтра';
+  return 'через '+plural(n,['день','дня','дней'])+' ('+fmtDay(ds)+')';
+}
+const srLegacyIvl=s=>SR_INTERVALS[Math.min(Math.max(s|0,0),SR_INTERVALS.length-1)];
+const srBlank=()=>({streak:0,due:today(),ts:0,total:0,wrong:0,hist:[],ivl:1,ease:SR_EASE0,lapses:0,rl:0});
+function ivlText(n){return n<30?n+' дн.':(Math.round(n/30*10)/10).toString().replace('.',',')+' мес.'}
+
+/* Проверка и приведение прогресса к корректному виду; null — если данных нет или они повреждены.
+   Старый прогресс (без ivl/ease) мигрирует: интервал берётся по прежней лестнице, лёгкость — по доле ошибок. */
+function srClean(s,t){
+  if(!s||typeof s!=='object'||!isDay(s.due))return null;
+  const n=v=>Math.max(0,Math.floor(Number(v))||0);
+  const streak=n(s.streak),total=n(s.total),wrong=n(s.wrong);
+  let ivl=Math.round(Number(s.ivl));
+  if(!isFinite(ivl)||ivl<1)ivl=srLegacyIvl(streak);
+  ivl=Math.min(ivl,SR_MAX_IVL);
+  let ease=Number(s.ease);
+  if(!isFinite(ease)||ease<=0)ease=SR_EASE0+0.2-1.2*wrong/(total+2);
+  ease=Math.round(Math.min(SR_EASE_MAX,Math.max(SR_EASE_MIN,ease))*100)/100;
+  let due=s.due;const max=addDays(t,ivl);
+  if(due>max)due=max;/* защита от неверных часов: срок не может быть дальше текущего интервала */
+  const ts=Number(s.ts);
+  return{streak,due,ts:isFinite(ts)&&ts>0?ts:0,total,wrong,
+    hist:(Array.isArray(s.hist)?s.hist:[]).filter(h=>Array.isArray(h)&&h.length>=2).slice(-SR_HIST_MAX).map(h=>[Number(h[0])||0,h[1]?1:0,h[2]?1:0]),
+    ivl,ease,lapses:n(s.lapses),rl:s.rl?1:0};
+}
+
+/* Пересчёт состояния вопроса после ответа (меняет s). grade при верном ответе: 0 — сложно, 1 — нормально, 2 — легко.
+   Возвращает true, если ответ повлиял на расписание. */
+function srStep(s,ok,grade,t,isNew){
+  if(ok){
+    if(!(isNew||s.due<=t))return false;/* повторное прохождение до срока интервал не ускоряет */
+    const old=s.ivl;let n;
+    if(isNew)n=[1,1,3][grade];
+    else if(s.rl)n=grade===0?old*0.8:grade===1?old:old*1.3;/* после ошибки возвращаемся на сокращённый интервал */
+    else if(old<=1)n=[2,3,5][grade];
+    else n=old*(grade===0?1.2:grade===1?s.ease:s.ease*1.3);
+    n=Math.round(n);
+    if(!isNew&&!s.rl&&n<=old)n=old+1;
+    s.ivl=Math.max(1,Math.min(SR_MAX_IVL,n));
+    s.ease=Math.round(Math.min(SR_EASE_MAX,Math.max(SR_EASE_MIN,s.ease+(grade===0?-0.15:grade===2?0.1:0)))*100)/100;
+    s.rl=0;s.streak++;s.due=addDays(t,s.ivl);
+    return true;
+  }
+  s.streak=0;s.wrong++;
+  if(!s.rl){
+    if(s.ivl>=3){/* мягкий сброс: интервал сокращается, лёгкость падает, прогресс не обнуляется */
+      s.lapses++;s.ease=Math.round(Math.max(SR_EASE_MIN,s.ease-0.2)*100)/100;
+      s.ivl=Math.max(1,Math.round(s.ivl*SR_LAPSE));
+      s.rl=s.ivl>1?1:0;
+    }else s.ivl=1;
+  }
+  s.due=addDays(t,1);/* ошибочный вопрос в любом случае вернётся завтра */
+  return true;
+}
+/* Какой интервал получит вопрос при данной оценке (для подписи на кнопках) */
+function srPreview(base,grade){
+  const t=today();let s=srClean(base,t);const isNew=!s;
+  if(!s)s=srBlank();
+  srStep(s,true,grade,t,isNew);return s.ivl;
+}
+
+function srNormalizeAll(){
+  let ch=false;const t=today();
+  for(const z of db){
+    if(!z||!Array.isArray(z.questions))continue;
+    for(const q of z.questions){
+      if(!q||!('sr' in q))continue;
+      const c=srClean(q.sr,t);
+      if(!c){delete q.sr;ch=true}
+      else if(JSON.stringify(c)!==JSON.stringify(q.sr)){q.sr=c;ch=true}
+    }
+  }
+  return ch;
+}
+
+/* Ключ содержимого вопроса: текст + варианты (порядок вариантов не важен) */
+function qKey(q){
+  try{const n=s=>String(s).replace(/\s+/g,' ').trim();return n(q.q)+'\u0001'+q.opts.map(o=>(o.c?'+':'-')+n(o.t)).sort().join('\u0002')}
+  catch(e){return ''}
+}
+/* Переносит прогресс из oldQs в newQs для вопросов с тем же содержимым; изменённые вопросы остаются без прогресса.
+   Если прогресс есть у обоих — берётся более свежий (по времени последнего ответа). */
+function carryProgress(oldQs,newQs){
+  if(!Array.isArray(oldQs)||!Array.isArray(newQs))return;
+  const m=new Map();
+  for(const q of oldQs){if(!q)continue;const k=qKey(q);if(!m.has(k))m.set(k,[]);m.get(k).push(q)}
+  for(const q of newQs){
+    if(!q)continue;
+    const l=m.get(qKey(q));const o=l&&l.shift();
+    if(!o||!o.sr)continue;
+    if(!q.sr||(Number(o.sr.ts)||0)>(Number(q.sr.ts)||0))q.sr=JSON.parse(JSON.stringify(o.sr));
+  }
+}
+
+/* Запись результата ответа. Возвращает новое состояние прогресса.
+   base — состояние вопроса до ответа (нужно, чтобы пересчитать результат, когда пользователь оценит сложность).
+   Правильный ответ повышает интервал только если вопрос новый или его срок уже наступил. */
+function srRecord(zid,i,ok,grade,base){
+  try{
+    const z=db.find(x=>x.id===zid),q=z&&z.questions[i];if(!q)return null;
+    const now=Date.now(),t=today();
+    if(base===undefined)base=q.sr?JSON.parse(JSON.stringify(q.sr)):null;
+    let s=srClean(base,t);const isNew=!s;
+    if(!s)s=srBlank();
+    const counted=srStep(s,!!ok,grade==null?1:grade,t,isNew);
+    s.total++;s.ts=now;s.hist.push([now,ok?1:0,counted?1:0]);
+    if(s.hist.length>SR_HIST_MAX)s.hist=s.hist.slice(-SR_HIST_MAX);
+    q.sr=s;save();updateBadge();
+    return s;
+  }catch(e){return null}
+}
+
+function getDue(){
+  const t=today(),out=[];
+  for(const z of db){
+    if(!z||!Array.isArray(z.questions))continue;
+    z.questions.forEach((q,i)=>{const s=q&&q.sr;if(s&&isDay(s.due)&&s.due<=t)out.push({zid:z.id,i,z,q,s})});
+  }
+  return out;
+}
+
+function srStats(){
+  const t=today(),tm=addDays(t,1);let tracked=0,tomorrow=0,mature=0,leech=0,nextDue=null,nextCnt=0;
+  for(const z of db)for(const q of z.questions){
+    if(!q)continue;const s=q.sr;if(!s||!isDay(s.due))continue;
+    tracked++;if(s.due===tm)tomorrow++;
+    if((s.ivl||srLegacyIvl(s.streak))>=SR_MATURE)mature++;
+    if((s.lapses||0)>=SR_LEECH)leech++;
+    if(s.due>t){if(!nextDue||s.due<nextDue){nextDue=s.due;nextCnt=1}else if(s.due===nextDue)nextCnt++}
+  }
+  return {tracked,tomorrow,mature,leech,nextDue,nextCnt};
+}
+function homeRevHtml(n){
+  const s=srStats();
+  const chips=[['в системе',s.tracked],['на завтра',s.tomorrow],['выучено',s.mature]].concat(s.leech?[['трудных',s.leech]]:[]);
+  return `<h2 class="ct">Повторение</h2>
+  <div class="rv-main"><div class="rv-n">${n}</div><div><div class="rv-t">${n?'вопросов к повторению сегодня':'Повторять пока нечего'}</div>
+  <div class="muted sm">${n?'Вопросы из разных квизов, срок которых наступил.':(s.nextDue?'Ближайшее повторение: '+whenText(s.nextDue)+' — '+plural(s.nextCnt,Q_FORMS):'Пройдите любой квиз — ответы попадут в систему повторения.')}</div></div></div>
+  <div class="chips">${chips.map(c=>`<div class="chip"><b>${c[1]}</b><span>${c[0]}</span></div>`).join('')}</div>
+  <button onclick="showReview()" class="${n?'btn':'btn-2'}">${n?'Начать повторение':'Открыть раздел «Повторение»'}</button>`;
+}
+function updateBadge(){
+  const n=getDue().length,b=$('revBadge');
+  if(b){b.textContent=n>999?'999+':n;b.classList.toggle('hidden',!n)}
+  const h=$('homeRev');if(h)h.innerHTML=homeRevHtml(n);
+}
+
+function showReview(){setFocus(false);curId=null;renderList();toggleMenu(false);renderReview()}
+/* Сессия повторения: выбранный квиз, самые просроченные и трудные — первыми, не больше лимита за подход */
+let srFilter='all';
+let srLimit=(()=>{try{const v=localStorage.getItem(SRLIM_KEY);if(v!==null&&[0,20,30,50,100].includes(+v))return +v}catch(e){}return 50})();
+function srSession(due){
+  const t=today();
+  const a=srFilter==='all'?due.slice():srFilter.startsWith('f:')?due.filter(d=>d.z.folder===srFilter.slice(2)):due.filter(d=>d.zid===srFilter);
+  a.sort((x,y)=>(dayDiff(y.s.due,t)-dayDiff(x.s.due,t))||((x.s.ease||SR_EASE0)-(y.s.ease||SR_EASE0)));
+  return{all:a.length,items:srLimit>0?a.slice(0,srLimit):a};
+}
+const srInfoText=s=>s.items.length<s.all?'В этом подходе: '+s.items.length+' из '+s.all+' — сначала самые просроченные и трудные. Остальные дождутся вас в следующем подходе.':'';
+function srRefreshStart(){
+  const s=srSession(getDue()),b=$('srStartN'),i=$('srInfo');
+  if(b)b.textContent=s.items.length;
+  if(i)i.textContent=srInfoText(s);
+}
+function setSrLimit(v){srLimit=+v;try{localStorage.setItem(SRLIM_KEY,String(srLimit))}catch(e){}srRefreshStart()}
+function setSrFilter(v){srFilter=v;srRefreshStart()}
+
+function renderReview(){
+  const t=today(),due=getDue();
+  let tracked=0,tomorrow=0,nextDue=null,nextCnt=0,mature=0,fresh=0,leech=0;
+  const tm=addDays(t,1);
+  for(const z of db)for(const q of z.questions){
+    if(!q)continue;
+    const s=q.sr;if(!s||!isDay(s.due)){fresh++;continue}
+    tracked++;if(s.due===tm)tomorrow++;
+    if((s.ivl||srLegacyIvl(s.streak))>=SR_MATURE)mature++;
+    if((s.lapses||0)>=SR_LEECH)leech++;
+    if(s.due>t){if(!nextDue||s.due<nextDue){nextDue=s.due;nextCnt=1}else if(s.due===nextDue)nextCnt++}
+  }
+  const groups=[],gi=new Map();
+  for(const d of due){let g=gi.get(d.zid);if(!g){g={z:d.z,items:[]};gi.set(d.zid,g);groups.push(g)}g.items.push(d)}
+  const fcount=new Map();for(const g of groups){const f=g.z.folder;if(f)fcount.set(f,(fcount.get(f)||0)+g.items.length)}
+  const fnames=folders.map(f=>f.name).filter(n=>fcount.has(n));
+  if(srFilter!=='all'&&!(srFilter.startsWith('f:')?fcount.has(srFilter.slice(2)):gi.has(srFilter)))srFilter='all';
+  const sess=srSession(due);
+  const selCls='mt-1 w-full rounded-xl border-2 border-sky-100 bg-white px-3 py-2 text-slate-800';
+  let body;
+  if(due.length){
+    body=`<div class="mt-5 space-y-3">
+     <div class="grid sm:grid-cols-2 gap-3">
+      <label class="block text-sm text-slate-500">Что повторять
+       <select onchange="setSrFilter(this.value)" class="${selCls}"><option value="all">Все квизы · ${due.length}</option>${fnames.map(n=>`<option value="${esc('f:'+n)}"${srFilter==='f:'+n?' selected':''}>📁 ${esc(n)} · ${fcount.get(n)}</option>`).join('')}${groups.map(g=>`<option value="${esc(g.z.id)}"${srFilter===g.z.id?' selected':''}>${esc(g.z.title)} · ${g.items.length}</option>`).join('')}</select></label>
+      <label class="block text-sm text-slate-500">За один подход
+       <select onchange="setSrLimit(this.value)" class="${selCls}">${[20,30,50,100,0].map(v=>`<option value="${v}"${srLimit===v?' selected':''}>${v?v+' вопросов':'Все сразу'}</option>`).join('')}</select></label></div>
+     <label class="flex items-center gap-3 cursor-pointer"><input id="rq" type="checkbox" checked class="w-5 h-5 accent-sky-500"><span>Перемешать вопросы</span></label>
+     <label class="flex items-center gap-3 cursor-pointer"><input id="ro" type="checkbox" class="w-5 h-5 accent-sky-500"><span>Перемешать варианты ответов</span></label>
+     ${timerSelectHtml('rtsel','review')}</div>
+     <div id="srInfo" class="text-xs text-slate-400 mt-3">${srInfoText(sess)}</div>
+     <button onclick="startReview()" class="mt-4 w-full py-3.5 rounded-xl text-white font-semibold bg-gradient-to-r from-sky-500 via-cyan-500 to-blue-600 shadow-lg shadow-sky-200">Начать повторение (<span id="srStartN">${sess.items.length}</span>)</button>`;
+  }else{
+    body=`<div class="text-center py-8"><div class="text-4xl mb-2">🎉</div>
+     <div class="font-semibold text-slate-700">На сегодня повторять нечего</div>
+     <div class="text-sm text-slate-500 mt-1">${tracked?(nextDue?'Ближайшее повторение: '+whenText(nextDue)+' — '+plural(nextCnt,Q_FORMS):''):'Пройдите любой квиз — ваши ответы автоматически попадут в систему повторения.'}</div></div>`;
+  }
+  const list=groups.map(g=>`<details class="rounded-2xl bg-white border border-sky-100 shadow-sm" ${due.length<=20?'open':''}>
+    <summary class="px-5 py-3 cursor-pointer flex items-center justify-between gap-3"><span class="font-semibold text-sky-900 truncate">${esc(g.z.title)}</span><span class="text-xs text-slate-500 shrink-0">${plural(g.items.length,Q_FORMS)}</span></summary>
+    <div class="px-5 pb-4 space-y-2">${g.items.map(d=>{const late=dayDiff(d.s.due,t);return `<div class="rounded-xl bg-sky-50/60 border border-sky-100 px-3 py-2">
+      <div class="text-sm text-slate-800 line-clamp-2">${esc(d.q.q)}</div>
+      <div class="text-xs text-slate-400 mt-0.5">${late>0?'просрочено на '+plural(late,['день','дня','дней']):'срок: сегодня'} · интервал: ${ivlText(d.s.ivl||srLegacyIvl(d.s.streak))} · верных подряд: ${d.s.streak} · ошибок: ${d.s.wrong}${(d.s.lapses||0)>=SR_LEECH?' · <span class="text-amber-600">трудный</span>':''}</div></div>`}).join('')}</div></details>`).join('');
+  $('view').innerHTML=`<div id="revRoot" class="fade pg split">
+   <div class="bg-white rounded-2xl border border-sky-100 shadow-sm p-6 md:p-8">
+    <h1 class="text-2xl font-bold text-sky-900">Повторение</h1>
+    <p class="text-slate-500 mt-1">Пора повторить сегодня: <b class="text-sky-600">${plural(due.length,Q_FORMS)}</b></p>
+    <p class="text-xs text-slate-400 mt-0.5">В системе повторения: ${tracked} · на завтра: ${tomorrow}</p>
+    <p class="text-xs text-slate-400 mt-0.5">Выучено (интервал от ${SR_MATURE} дн.): ${mature} · ещё не начато: ${fresh}${leech?' · трудных: '+leech:''}</p>
+    ${body}
+    <p class="text-xs text-slate-400 mt-5">У каждого вопроса свой коэффициент лёгкости: чем увереннее вы отвечаете, тем быстрее растёт интервал (1 → 3 → дальше умножается), а сложные вопросы растут медленнее. Оценка «Сложно / Нормально / Легко» после верного ответа влияет на рост. Ошибка не обнуляет прогресс: интервал сокращается примерно втрое, вопрос вернётся завтра. Ответы в любых режимах учитываются автоматически.</p>
+   </div>
+   ${list}</div>`;
+}
+
+/* Смена календарного дня и синхронизация между вкладками */
+let srDay=today();
+function srTick(){const t=today();if(t!==srDay){srDay=t;updateBadge();if($('revRoot'))renderReview()}}
+setInterval(srTick,30000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)srTick()});
+window.addEventListener('storage',e=>{
+  if(e.key!==KEY||!e.newValue)return;
+  try{
+    const n=JSON.parse(e.newValue);if(!Array.isArray(n))return;
+    db=n;
+    if(curId&&!db.some(x=>x.id===curId)){run=null;home();return}
+    renderList();if($('revRoot'))renderReview();
+  }catch(x){}
+});
+
+let curId=null;
+let sidePref=false;try{sidePref=localStorage.getItem('quizlib_side')==='1'}catch(e){}
+function setFocus(on){document.body.classList.toggle('collapsed',!!on||sidePref)}
+function toggleSide(){
+  if(window.matchMedia('(min-width:768px)').matches){
+    const c=!document.body.classList.contains('collapsed');
+    sidePref=c;try{localStorage.setItem('quizlib_side',c?'1':'0')}catch(e){}
+    document.body.classList.toggle('collapsed',c);
+  }else toggleMenu($('side').classList.contains('-translate-x-full'));
+}
+function toggleMenu(o){$('side').classList.toggle('-translate-x-full',!o);$('overlay').classList.toggle('hidden',!o)}
+/* ---------- Папки ----------
+   Папка квиза хранится в самом квизе (z.folder — название), поэтому попадает в экспорт и «Скачать сайт».
+   Порядок папок, свёрнутость и пустые папки — в отдельном ключе localStorage (folders). Порядок квизов — порядок в db. */
+let folders=[];
+function loadFolders(){
+  try{const r=JSON.parse(localStorage.getItem(FKEY)||'[]');
+    if(Array.isArray(r))folders=r.filter(f=>f&&typeof f.name==='string'&&f.name.trim()).map(f=>({name:f.name.trim(),open:f.open!==false}))}catch(e){}
+}
+function saveFolders(){try{localStorage.setItem(FKEY,JSON.stringify(folders))}catch(e){}}
+function syncFolders(){/* папки, которые есть у квизов, но нет в списке (импорт, сайт), добавляются автоматически */
+  let ch=false;
+  for(const z of db){
+    if(!z||z.folder===undefined)continue;
+    const n=typeof z.folder==='string'?z.folder.trim():'';
+    if(!n){delete z.folder;ch=true;continue}
+    if(n!==z.folder){z.folder=n;ch=true}
+    if(!folders.some(f=>f.name===n)){folders.push({name:n,open:true});saveFolders()}
+  }
+  return ch;
+}
+const folderExists=(n,except)=>folders.some(f=>f!==except&&f.name.toLowerCase()===n.toLowerCase());
+function addFolder(){
+  const n=(prompt('Название папки (например: Информатика)')||'').trim();if(!n)return;
+  if(folderExists(n)){alert('Папка с таким названием уже есть');return}
+  folders.push({name:n,open:true});saveFolders();renderList();
+}
+function folderAct(ev,act,el){
+  ev.stopPropagation();
+  const name=el.closest('.fld').dataset.f,f=folders.find(x=>x.name===name);if(!f)return;
+  if(act==='toggle'){f.open=!f.open;saveFolders();renderList()}
+  else if(act==='rename'){
+    const n=(prompt('Новое название папки',name)||'').trim();if(!n||n===name)return;
+    if(folderExists(n,f)){alert('Папка с таким названием уже есть');return}
+    db.forEach(z=>{if(z.folder===name)z.folder=n});
+    if(srFilter==='f:'+name)srFilter='f:'+n;
+    f.name=n;save();saveFolders();renderList();
+  }else if(act==='del'){
+    const cnt=db.filter(z=>z.folder===name).length;
+    if(!confirm('Удалить папку «'+name+'»?'+(cnt?' Квизы ('+cnt+') не удалятся — они вернутся в общий список.':'')))return;
+    db.forEach(z=>{if(z.folder===name)delete z.folder});
+    if(srFilter==='f:'+name)srFilter='all';
+    folders=folders.filter(x=>x!==f);save();saveFolders();renderList();
+  }
+}
+const GRIP='<span class="dh" title="Потяните, чтобы переместить">⋮⋮</span>';
+function qItemHtml(z){return `
+   <div class="qi group rounded-xl border ${z.id===curId?'border-sky-400 bg-sky-50':'border-sky-100 bg-white hover:bg-sky-50'} cursor-pointer" data-id="${esc(z.id)}" onclick="openQuiz('${z.id}')">
+    <div class="flex items-start gap-1.5">${GRIP}<div class="flex-1 min-w-0"><div class="font-medium text-sm text-slate-800 truncate">${esc(z.title)}</div>
+    <div class="text-xs text-slate-500 mt-0.5">${plural(z.questions.length,['вопрос','вопроса','вопросов'])} · ${z.best==null?'не пройден':'лучший: <b class="text-sky-600">'+z.best+'%</b>'}</div></div>
+    <div class="flex items-center shrink-0 gap-0.5"><button onclick="event.stopPropagation();showCreate('${z.id}')" title="Редактировать" class="p-1 rounded text-slate-300 hover:text-sky-600 hover:bg-sky-100"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="w-4 h-4"><path d="M13.6 2.6a2 2 0 0 1 2.8 2.8l-9.2 9.2-3.7.9.9-3.7 9.2-9.2zM12.5 4.9 5.2 12.2l-.4 1.6 1.6-.4 7.3-7.3-1.2-1.2z"/></svg></button><button onclick="event.stopPropagation();del('${z.id}')" title="Удалить" class="text-slate-300 hover:text-red-500 px-1">✕</button></div></div></div>`}
+function renderList(){
+  if(syncFolders())save();
+  if(!db.length&&!folders.length){$('list').innerHTML='<div class="text-sm text-slate-400 text-center py-6">Пока нет квизов</div>';updateBadge();return}
+  const empty=t=>`<div class="fe text-xs text-slate-400 text-center py-2 rounded-lg border border-dashed border-sky-200">${t}</div>`;
+  let h='';
+  for(const f of folders){
+    const items=db.filter(z=>z.folder===f.name);
+    h+=`<div class="fld" data-f="${esc(f.name)}">
+     <div class="fh flex items-center gap-1.5 rounded-xl bg-sky-100/70 border border-sky-200 px-2 py-1.5 cursor-pointer" onclick="folderAct(event,'toggle',this)">
+      ${GRIP}<span class="text-sky-600 text-xs w-3">${f.open?'▾':'▸'}</span><span class="text-base leading-none">📁</span>
+      <div class="flex-1 min-w-0 font-semibold text-sm text-sky-900 truncate">${esc(f.name)}</div>
+      <span class="text-xs text-slate-500 shrink-0">${items.length}</span>
+      <button onclick="folderAct(event,'rename',this)" title="Переименовать папку" class="p-1 rounded text-slate-400 hover:text-sky-600 hover:bg-sky-100 text-xs leading-none">✎</button>
+      <button onclick="folderAct(event,'del',this)" title="Удалить папку (квизы останутся)" class="text-slate-400 hover:text-red-500 px-1">✕</button></div>
+     ${f.open?`<div class="fb ml-3 pl-2 mt-1.5 border-l-2 border-sky-100 space-y-1.5">${items.map(qItemHtml).join('')||empty('Перетащите квиз сюда')}</div>`:''}</div>`;
+  }
+  const loose=db.filter(z=>!z.folder);
+  h+=`<div class="root space-y-1.5">${folders.length?'<div class="rh text-[11px] font-semibold uppercase tracking-wider text-slate-400 px-1 pt-1">Без папки</div>':''}${loose.map(qItemHtml).join('')||(folders.length?empty('Сюда можно вернуть квиз из папки'):'')}</div>`;
+  $('list').innerHTML=h;
+  updateBadge();
+}
+
+/* ---------- Перетаскивание (мышь и пальцем) ----------
+   Мышью — тяните за любое место квиза или папки; на телефоне — за значок ⋮⋮. */
+let dg=null;
+function dgTarget(x,y){
+  const el=document.elementFromPoint(x,y);if(!el||!$('list').contains(el))return null;
+  if(dg.kind==='q'){
+    const qi=el.closest('.qi');
+    if(qi){if(qi===dg.item)return{type:'none'};const r=qi.getBoundingClientRect();return{type:'q',el:qi,hl:qi,pos:y<r.top+r.height/2?'before':'after'}}
+    const fld=el.closest('.fld');if(fld)return{type:'into',el:fld,hl:fld.querySelector('.fh')};
+    const root=el.closest('.root');if(root)return{type:'root',el:root,hl:root};
+    return null;
+  }
+  const fld=el.closest('.fld');
+  if(fld){if(fld===dg.fld)return{type:'none'};const r=fld.getBoundingClientRect();return{type:'f',el:fld,hl:fld,pos:y<r.top+r.height/2?'before':'after'}}
+  if(el.closest('.root')||el.id==='list'){const all=$('list').querySelectorAll('.fld');const last=all[all.length-1];if(last&&last!==dg.fld)return{type:'f',el:last,hl:last,pos:'after'}}
+  return null;
+}
+function dgMark(t){
+  document.querySelectorAll('#list .drop-before,#list .drop-after,#list .drop-into').forEach(e=>e.classList.remove('drop-before','drop-after','drop-into'));
+  dg.t=t;if(!t||t.type==='none')return;
+  if(t.type==='q'||t.type==='f')t.hl.classList.add(t.pos==='before'?'drop-before':'drop-after');
+  else t.hl.classList.add('drop-into');
+}
+function dgStart(e){
+  const it=dg.item,r=it.getBoundingClientRect();
+  dg.started=true;dg.offX=e.clientX-r.left;dg.offY=e.clientY-r.top;
+  const g=it.cloneNode(true);g.classList.add('dg-ghost');g.style.width=r.width+'px';g.style.left=r.left+'px';g.style.top=r.top+'px';
+  document.body.appendChild(g);dg.ghost=g;
+  (dg.kind==='f'?dg.fld:it).classList.add('dragging');
+  document.body.classList.add('dragmode');
+  dg.timer=setInterval(()=>{/* автопрокрутка списка у краёв */
+    const b=$('list').getBoundingClientRect(),y=dg.y;
+    if(y<b.top+36)$('list').scrollTop-=12;else if(y>b.bottom-36)$('list').scrollTop+=12;
+    dgMark(dgTarget(dg.x,dg.y));
+  },40);
+}
+function dgMove(e){
+  if(!dg||e.pointerId!==dg.pid)return;
+  dg.x=e.clientX;dg.y=e.clientY;
+  if(!dg.started){if(Math.hypot(e.clientX-dg.sx,e.clientY-dg.sy)<5)return;dgStart(e)}
+  e.preventDefault();
+  dg.ghost.style.left=(e.clientX-dg.offX)+'px';dg.ghost.style.top=(e.clientY-dg.offY)+'px';
+  dgMark(dgTarget(e.clientX,e.clientY));
+}
+function dgEnd(e){
+  if(!dg||e.pointerId!==dg.pid)return;
+  document.removeEventListener('pointermove',dgMove);document.removeEventListener('pointerup',dgEnd);document.removeEventListener('pointercancel',dgEnd);
+  const d=dg;dg=null;
+  if(!d.started)return;
+  clearInterval(d.timer);d.ghost.remove();document.body.classList.remove('dragmode');
+  document.querySelectorAll('#list .dragging,#list .drop-before,#list .drop-after,#list .drop-into').forEach(x=>x.classList.remove('dragging','drop-before','drop-after','drop-into'));
+  /* после перетаскивания не считаем это кликом */
+  const sup1=ev=>{ev.stopPropagation();ev.preventDefault();document.removeEventListener('click',sup1,true)};document.addEventListener('click',sup1,true);setTimeout(()=>document.removeEventListener('click',sup1,true),60);
+  if(e.type!=='pointercancel'&&d.t&&d.t.type!=='none')dgApply(d);
+}
+function dgApply(d){
+  const t=d.t;
+  if(d.kind==='q'){
+    const z=db.find(x=>x.id===d.item.dataset.id);if(!z)return;
+    let folder=null,refId=null;
+    if(t.type==='q'){const ref=db.find(x=>x.id===t.el.dataset.id);if(!ref)return;folder=ref.folder||null;refId=ref.id}
+    else if(t.type==='into')folder=t.el.dataset.f;
+    db=db.filter(x=>x!==z);
+    if(folder)z.folder=folder;else delete z.folder;
+    let idx;
+    if(refId){idx=db.findIndex(x=>x.id===refId);if(t.pos==='after')idx++}
+    else{let last=-1;db.forEach((x,i)=>{if((x.folder||null)===folder)last=i});idx=last>=0?last+1:db.length}
+    db.splice(idx,0,z);
+    if(folder){const f=folders.find(x=>x.name===folder);if(f&&!f.open){f.open=true;saveFolders()}}
+    save();
+  }else{
+    const from=folders.findIndex(f=>f.name===d.fld.dataset.f);if(from<0)return;
+    const f=folders.splice(from,1)[0];
+    let idx=folders.findIndex(x=>x.name===t.el.dataset.f);if(idx<0){folders.splice(from,0,f);return}
+    if(t.pos==='after')idx++;
+    folders.splice(idx,0,f);saveFolders();
+  }
+  renderList();
+}
+document.addEventListener('pointerdown',e=>{
+  if(dg||e.button>0)return;
+  const list=$('list');if(!list||!list.contains(e.target)||e.target.closest('button'))return;
+  const item=e.target.closest('.qi')||e.target.closest('.fh');if(!item)return;
+  if(e.pointerType!=='mouse'&&!e.target.closest('.dh'))return;/* пальцем — только за ⋮⋮, чтобы не мешать прокрутке */
+  dg={item,kind:item.classList.contains('fh')?'f':'q',fld:item.closest('.fld'),pid:e.pointerId,sx:e.clientX,sy:e.clientY,x:e.clientX,y:e.clientY,started:false,t:null};
+  document.addEventListener('pointermove',dgMove,{passive:false});document.addEventListener('pointerup',dgEnd);document.addEventListener('pointercancel',dgEnd);
+});
+window.addEventListener('storage',e=>{if(e.key===FKEY){loadFolders();renderList()}});
+
+function del(id){const z=db.find(x=>x.id===id);if(!confirm('Удалить квиз «'+z.title+'»?'))return;db=db.filter(x=>x.id!==id);try{const d=JSON.parse(localStorage.getItem(DELKEY)||'[]');d.push(id);localStorage.setItem(DELKEY,JSON.stringify(d))}catch(e){}save();if(curId===id)home();renderList()}
+
+function pushRecent(id){try{const r=JSON.parse(localStorage.getItem(RECENT_KEY)||'[]').filter(x=>x!==id);r.unshift(id);localStorage.setItem(RECENT_KEY,JSON.stringify(r.slice(0,12)))}catch(e){}}
+function dashHtml(){
+  const h=new Date().getHours(),hi=h<5?'Доброй ночи':h<12?'Доброе утро':h<18?'Добрый день':'Добрый вечер';
+  const nQ=db.reduce((a,z)=>a+z.questions.length,0),passed=db.filter(z=>z.best!=null),due=getDue().length;
+  const avg=passed.length?Math.round(passed.reduce((a,z)=>a+z.best,0)/passed.length):null;
+  let rec=[];try{rec=JSON.parse(localStorage.getItem(RECENT_KEY)||'[]')}catch(e){}
+  const recent=rec.map(id=>db.find(z=>z.id===id)).filter(Boolean).slice(0,6);
+  const shown=recent.length?recent:db.slice(0,6);
+  const stat=(l,v,s)=>`<div class="card stat"><div class="muted sm">${l}</div><div class="sv">${v}</div><div class="muted sm">${s}</div></div>`;
+  const weak=passed.slice().sort((a,b)=>a.best-b.best).slice(0,5);
+  const card=z=>`<button class="rc" onclick="openQuiz('${z.id}')"><span class="rc-t">${esc(z.title)}</span><span class="muted sm">${plural(z.questions.length,['вопрос','вопроса','вопросов'])}${z.folder?' · 📁 '+esc(z.folder):''}</span><span class="bar"><i style="width:${z.best||0}%"></i></span><span class="muted sm">${z.best==null?'Не пройден':'Лучший результат: '+z.best+'%'}</span></button>`;
+  return `<div class="fade pg dash">
+  <header class="d-hero"><div><h1>${hi}!</h1><p class="muted">${db.length?(due?'Сегодня к повторению: '+plural(due,Q_FORMS)+'.':'На сегодня всё повторено.'):'Создайте первый квиз, чтобы начать учиться.'}</p></div>
+   <div class="d-actions"><button onclick="showCreate()" class="btn">+ Создать квиз</button>${recent[0]?`<button onclick="openQuiz('${recent[0].id}')" class="btn-2">Продолжить: ${esc(recent[0].title.length>28?recent[0].title.slice(0,27)+'…':recent[0].title)}</button>`:''}</div></header>
+  ${stat('Квизов',db.length,'папок: '+folders.length)}
+  ${stat('Вопросов',nQ,db.length?'в среднем '+Math.round(nQ/db.length)+' на квиз':'пока пусто')}
+  ${stat('Пройдено',passed.length+'<small> / '+db.length+'</small>','ещё не начато: '+(db.length-passed.length))}
+  ${stat('Средний результат',avg==null?'—':avg+'%','по лучшим попыткам')}
+  <section id="homeRev" class="card d-rev"></section>
+  <section class="card d-res"><h2 class="ct">Результаты по квизам</h2>${weak.length?`<div class="muted sm" style="margin:-.5rem 0 .6rem">Сначала те, что стоит пройти ещё раз</div>`+weak.map(z=>`<div class="rrow"><span class="rt">${esc(z.title)}</span><span class="bar"><i style="width:${z.best}%"></i></span><b>${z.best}%</b></div>`).join(''):'<div class="muted sm">Пройдите первый квиз — здесь появится статистика.</div>'}</section>
+  <section class="card d-recent"><h2 class="ct">${recent.length?'Последние открытые квизы':'Ваши квизы'}</h2>${shown.length?`<div class="rgrid">${shown.map(card).join('')}</div>`:'<div class="empty"><div class="muted">Здесь появятся квизы, которые вы откроете.</div><button onclick="showCreate()" class="btn" style="margin-top:1rem">Создать квиз</button></div>'}</section>
+  </div>`;
+}
+function home(){
+  setFocus(false);curId=null;renderList();
+  $('view').innerHTML=dashHtml();
+  updateBadge();
+}
+
+/* ---------- Создание ---------- */
+let fileName='',editing=null;
+function toText(z){return z.questions.map(q=>q.q+'\n'+q.opts.map(o=>(o.c?'[+] ':'[-] ')+o.t).join('\n')).join('\n===\n')}
+function showCreate(editId){
+  const ez=editId?db.find(x=>x.id===editId):null;
+  editing=ez?ez.id:null;setFocus(false);curId=editing;renderList();toggleMenu(false);fileName='';
+  $('view').innerHTML=`<div class="fade pg vq-create">
+  <h1 class="text-2xl font-bold text-sky-900">${ez?'Редактирование квиза':'Создание квиза'}</h1>
+  <div class="vq-cols"><div class="vq-col"><div><label class="block text-sm font-medium text-slate-600 mb-1">Название квиза</label>
+   <input id="ctitle" class="w-full px-4 py-3 rounded-xl border border-sky-200 bg-white focus:outline-none focus:ring-2 focus:ring-sky-400" placeholder="Например: История, глава 3" value="${ez?esc(ez.title):''}"></div>
+  <div><label class="block text-sm font-medium text-slate-600 mb-1">Вопросы</label>
+   <textarea id="ctext" class="w-full h-64 px-4 py-3 rounded-xl border border-sky-200 bg-white font-mono text-sm focus:outline-none focus:ring-2 focus:ring-sky-400" placeholder="Вставьте вопросы сюда...">${ez?esc(toText(ez)):''}</textarea></div>
+  </div><div class="vq-col">
+  <label id="drop" class="block border-2 border-dashed border-sky-300 rounded-2xl bg-sky-50/60 p-6 text-center cursor-pointer hover:bg-sky-100 transition">
+   <input id="cfile" type="file" accept=".txt,.docx,.pdf" class="hidden">
+   <div class="text-3xl">📄</div><div class="font-medium text-sky-800">Загрузить файл (.txt, .docx, .pdf)</div>
+   <div class="text-xs text-slate-500">Нажмите или перетащите файл — текст будет извлечен автоматически</div>
+   <div id="fstat" class="text-sm mt-2 text-sky-600"></div></label>
+  <details class="rounded-xl bg-white border border-sky-100 p-4" open><summary class="font-medium text-sky-800 cursor-pointer">Шпаргалка по оформлению</summary>
+   <pre class="mt-3 text-sm bg-sky-50 rounded-lg p-3 overflow-x-auto text-slate-700">Столица Франции?
+[-] Берлин
+[+] Париж
+[-] Рим
+===
+Простые числа:
+[+] 2
+[-] 4
+[+] 3</pre>
+   <ul class="text-xs text-slate-500 mt-2 list-disc pl-5 space-y-1"><li>Вопросы разделяйте строкой <code>===</code> (после последнего вопроса её не нужно).</li><li>Первая строка — вопрос, далее варианты: <code>[+]</code> — верный, <code>[-]</code> — неверный, в любом порядке.</li><li>Несколько <code>[+]</code> — вопрос с множественным выбором.</li><li>Обычные «+» и «-» в формулах и коде больше не мешают: значение имеют только префиксы <code>[+]</code> и <code>[-]</code> в начале строки.</li></ul><div class="mt-4"><div class="flex items-center justify-between"><span class="text-sm font-medium text-sky-800">Промпт для нейросети</span><button type="button" onclick="copyPrompt()" class="text-xs px-3 py-1 rounded-lg bg-sky-100 text-sky-700 hover:bg-sky-200">Копировать</button></div><textarea id="aiprompt" readonly class="mt-2 w-full h-40 text-xs p-3 rounded-lg border border-sky-200 bg-sky-50 text-slate-700">${esc(AI_PROMPT)}</textarea></div></details>
+  </div></div>
+  <button onclick="doCreate()" class="w-full py-3.5 rounded-xl text-white font-semibold bg-gradient-to-r from-sky-500 via-cyan-500 to-blue-600 shadow-lg shadow-sky-200 hover:brightness-110">${ez?'Сохранить изменения':'Сохранить и создать квиз'}</button></div>`;
+  const inp=$('cfile');inp.onchange=()=>inp.files[0]&&readFile(inp.files[0]);
+  const d=$('drop');d.ondragover=e=>{e.preventDefault()};d.ondrop=e=>{e.preventDefault();e.dataTransfer.files[0]&&readFile(e.dataTransfer.files[0])};
+}
+async function readFile(f){
+  const st=$('fstat');st.textContent='Чтение файла…';st.className='text-sm mt-2 text-sky-600';
+  try{
+    const ext=f.name.split('.').pop().toLowerCase();let text='';
+    if(ext==='txt')text=await f.text();
+    else if(ext==='docx'){const r=await mammoth.extractRawText({arrayBuffer:await f.arrayBuffer()});text=r.value}
+    else if(ext==='pdf'){
+      pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+      const pdf=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise;
+      for(let p=1;p<=pdf.numPages;p++){
+        const items=(await(await pdf.getPage(p)).getTextContent()).items;let line='',lastY=null;
+        for(const it of items){const y=it.transform[5];if(lastY!==null&&Math.abs(y-lastY)>2){text+=line.trim()+'\n';line=''}line+=it.str+' ';lastY=y}
+        text+=line.trim()+'\n';
+      }
+    }else throw new Error('Неподдерживаемый формат');
+    $('ctext').value=text.trim();fileName=f.name.replace(/\.[^.]+$/,'');
+    st.textContent='✓ Загружено: '+f.name;
+  }catch(e){st.textContent='Ошибка чтения файла: '+e.message;st.className='text-sm mt-2 text-red-500'}
+}
+function doCreate(){
+  const {qs,skipped}=parse($('ctext').value);
+  if(!qs.length){alert('Не удалось распознать ни одного вопроса. Проверьте оформление по шпаргалке.');return}
+  if(editing){
+    const z=db.find(x=>x.id===editing);
+    if(z){
+      const same=z.questions.length===qs.length;
+      z.title=$('ctitle').value.trim()||z.title;
+      carryProgress(z.questions,qs);/* прогресс повторения переносится только для неизменённых вопросов */
+      z.questions=qs;
+      if(!same)z.best=null;
+      save();
+      if(skipped)alert('Пропущено блоков без верного ответа или вариантов: '+skipped);
+      openQuiz(z.id);return;
+    }
+  }
+  const title=$('ctitle').value.trim()||fileName||'Квиз от '+new Date().toLocaleDateString('ru-RU');
+  const z={id:'q'+Date.now(),title,questions:qs,best:null};db.unshift(z);save();
+  if(skipped)alert('Пропущено блоков без верного ответа или вариантов: '+skipped);
+  openQuiz(z.id);
+}
+
+/* ---------- Прохождение ---------- */
+/* ---------- Таймер на вопрос ----------
+   Необязательный: «Без таймера» или 10–60 секунд на каждый вопрос. Выбор запоминается для каждого квиза отдельно
+   (и для раздела «Повторение») в localStorage, в данные квизов, экспорт и quizzes.json он не попадает. */
+const TMR_KEY=PREFIX+'_timers',TMR_VALUES=[0,10,20,30,40,50,60];
+function getTimer(key){try{const v=+(JSON.parse(localStorage.getItem(TMR_KEY)||'{}')[key]);return TMR_VALUES.includes(v)?v:0}catch(e){return 0}}
+function setTimer(key,v){try{const m=JSON.parse(localStorage.getItem(TMR_KEY)||'{}');m[key]=+v;localStorage.setItem(TMR_KEY,JSON.stringify(m))}catch(e){}}
+function timerSelectHtml(id,key){
+  return '<label class="block text-sm text-slate-500 pt-1">⏱ Таймер на каждый вопрос'
+   +'<select id="'+id+'" onchange="setTimer(\''+key+'\',this.value)" class="mt-1 w-full rounded-xl border-2 border-sky-100 bg-white px-3 py-2 text-slate-800">'
+   +TMR_VALUES.map(v=>'<option value="'+v+'"'+(getTimer(key)===v?' selected':'')+'>'+(v?v+' секунд':'Без таймера')+'</option>').join('')
+   +'</select></label>';
+}
+function stopTimer(){if(run&&run.cur&&run.cur.tid){clearInterval(run.cur.tid);run.cur.tid=0}}
+function startTimer(c,sec){
+  const end=Date.now()+sec*1000,tm=$('tmr'),bar=$('tbar');
+  const tick=()=>{
+    /* вопрос уже отвечен, закрыт или пользователь ушёл на другой экран — таймер тихо останавливается */
+    if(!run||run.cur!==c||c.done||!$('opts')||!tm||!bar){clearInterval(c.tid);c.tid=0;return}
+    const left=Math.max(0,end-Date.now()),f=left/(sec*1000);
+    tm.textContent='⏱ '+Math.ceil(left/1000);
+    tm.style.color=f<=.15?'#ef4444':f<=.35?'#f59e0b':'';
+    bar.style.width=(f*100)+'%';
+    bar.style.background=f<=.15?'#ef4444':f<=.35?'#f59e0b':'#38bdf8';
+    if(left<=0){clearInterval(c.tid);c.tid=0;answer(true)}
+  };
+  c.tid=setInterval(tick,100);tick();
+}
+let run=null;
+function openQuiz(id){
+  setFocus(false);curId=id;pushRecent(id);renderList();toggleMenu(false);
+  const z=db.find(x=>x.id===id),dueN=getDue().filter(d=>d.zid===id).length;
+  $('view').innerHTML=`<div class="fade pg pg-narrow vq-open">
+  <section class="card"><div class="muted sm">${z.folder?'📁 '+esc(z.folder):'Без папки'}</div><h1>${esc(z.title)}</h1>
+   <div class="tiles"><div class="tile"><b>${z.questions.length}</b><span>вопросов</span></div><div class="tile"><b>${z.best==null?'—':z.best+'%'}</b><span>лучший результат</span></div><div class="tile"><b>${dueN}</b><span>к повторению</span></div></div>
+   <button onclick="showCreate('${z.id}')" class="btn-2">Редактировать квиз</button></section>
+  <section class="card"><h2 class="ct">Настройки прохождения</h2>
+   <div class="opts-set">
+    <label class="sw"><input id="sq" type="checkbox" class="w-5 h-5 accent-sky-500"><span>Перемешать вопросы</span></label>
+    <label class="sw"><input id="so" type="checkbox" class="w-5 h-5 accent-sky-500"><span>Перемешать варианты ответов</span></label>
+    ${timerSelectHtml('tsel',z.id)}</div>
+   <button onclick="startRun(false)" class="btn btn-lg">Начать</button></section></div>`;
+}
+function startRun(onlyWrong){
+  let idx;
+  if(onlyWrong){
+    if(run.review){run.items=run.wrong.map(w=>({zid:w.zid,i:w.i}));idx=run.items.map((_,k)=>k)}
+    else idx=run.wrong.map(w=>w.i);
+  }else{
+    const z=db.find(x=>x.id===curId);
+    run={sq:$('sq').checked,so:$('so').checked,timer:$('tsel')?+$('tsel').value||0:0};idx=z.questions.map((_,i)=>i)
+  }
+  if(run.sq)idx=shuffle(idx);
+  run.full=!onlyWrong;
+  run.order=idx;run.pos=0;run.score=0;run.wrong=[];
+  if(!run.review)run.zid=curId;
+  setFocus(true);
+  showQ();
+}
+/* Тренировка из вопросов, срок повторения которых наступил (могут быть из разных квизов) */
+function startReview(){
+  const sess=srSession(getDue());
+  if(!sess.items.length){renderReview();return}
+  const sq=$('rq')?$('rq').checked:true,so=$('ro')?$('ro').checked:false;
+  run={review:true,sq,so,timer:$('rtsel')?+$('rtsel').value||0:0,full:false,items:sess.items.map(d=>({zid:d.zid,i:d.i}))};
+  let idx=run.items.map((_,k)=>k);if(sq)idx=shuffle(idx);
+  run.order=idx;run.pos=0;run.score=0;run.wrong=[];
+  setFocus(true);showQ();
+}
+function showQ(){
+  const k0=run.order[run.pos],ref=run.review?run.items[k0]:{zid:run.zid,i:k0};
+  const z=db.find(x=>x.id===ref.zid),i=ref.i,q=z.questions[i];
+  let opts=q.opts.map((o,k)=>({...o,k}));if(run.so)opts=shuffle(opts);
+  const multi=opts.filter(o=>o.c).length>1;
+  run.cur={i,zid:ref.zid,opts,multi,sel:new Set(),done:false};
+  const T=run.timer|0;
+  const pct=Math.round(run.pos/run.order.length*100);
+  const L='ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+  $('view').innerHTML=`<div class="fade pg pg-run run">
+  <section class="card qcard">
+   ${run.review?'<div class="qsrc">'+esc(z.title)+'</div>':''}
+   <h2 class="qtext">${esc(q.q)}</h2>
+   ${multi?'<div class="qhint">Несколько правильных ответов — выберите все верные</div>':''}
+   <div id="opts" class="mt-5 space-y-2">${opts.map((o,n)=>`<button data-n="${n}" onclick="pick(${n})" class="opt w-full text-left px-4 py-3 rounded-xl border-2 border-sky-100 bg-sky-50/50 hover:border-sky-300 hover:bg-sky-50"><span class="ol">${L[n]||n+1}</span><span class="ot">${esc(o.t)}</span></button>`).join('')}</div>
+   <div id="act" class="mt-5">${multi?'<button id="ans" onclick="answer()" class="w-full py-3 rounded-xl text-white font-semibold bg-gradient-to-r from-sky-500 to-blue-600 disabled:opacity-40" disabled>Ответить</button>':''}</div>
+  </section>
+  <aside class="card rs">
+   <div class="muted sm">Вопрос</div><div class="rs-n">${run.pos+1}<small> из ${run.order.length}</small></div>
+   <div class="bar"><i style="width:${pct}%"></i></div>
+   <div class="rs-row"><span>Верно</span><b>${run.score}</b></div>
+   ${T?'<div class="rs-row"><span>Время</span><b id="tmr" class="tabular-nums">⏱ '+T+'</b></div><div class="bar"><i id="tbar" style="width:100%;background:#38bdf8;transition:width .1s linear"></i></div>':''}
+   <button onclick="exitRun()" class="btn-2 rs-exit">Выйти из теста</button>
+  </aside></div>`;
+  if(T)startTimer(run.cur,T);
+}
+function pick(n){
+  const c=run.cur;if(c.done)return;
+  if(!c.multi){c.sel=new Set([n]);answer();return}
+  c.sel.has(n)?c.sel.delete(n):c.sel.add(n);
+  const b=document.querySelector(`[data-n="${n}"]`);
+  b.classList.toggle('border-sky-500',c.sel.has(n));b.classList.toggle('bg-sky-100',c.sel.has(n));
+  $('ans').disabled=!c.sel.size;
+}
+function answer(timedOut){
+  const c=run.cur;if(c.done)return;c.done=true;stopTimer();
+  let ok=true;
+  c.opts.forEach((o,n)=>{
+    const b=document.querySelector(`[data-n="${n}"]`),s=c.sel.has(n);
+    b.disabled=true;b.className='opt w-full text-left px-4 py-3 rounded-xl border-2 ';
+    if(o.c&&s)b.className+='border-emerald-500 bg-emerald-100 text-emerald-900';
+    else if(o.c)b.className+='border-emerald-400 border-dashed bg-emerald-50 text-emerald-800';
+    else if(s)b.className+='border-red-500 bg-red-100 text-red-900';
+    else b.className+='border-slate-100 bg-slate-50 text-slate-400';
+    if(o.c!==s)ok=false;
+  });
+  if(ok)run.score++;else run.wrong.push({i:c.i,zid:c.zid,sel:[...c.sel].map(n=>c.opts[n].t)});
+  const qq=(db.find(x=>x.id===c.zid)||{questions:[]}).questions[c.i];
+  c.prev=qq&&qq.sr?JSON.parse(JSON.stringify(qq.sr)):null;/* состояние до ответа: нужно, чтобы пересчитать интервал при оценке сложности */
+  const sr=srRecord(c.zid,c.i,ok,1,c.prev);/* запись результата в систему интервального повторения */
+  const last=run.pos+1>=run.order.length;
+  const le=sr&&sr.hist[sr.hist.length-1];
+  const asks=!!(ok&&le&&le[2]);/* оценку сложности спрашиваем, только если ответ повлиял на расписание */
+  const gb=(g,label,cls)=>`<button onclick="grade(${g})" class="py-2.5 rounded-xl font-semibold ${cls}">${label}<span class="block text-xs font-normal opacity-80">${ivlText(srPreview(c.prev,g))}</span></button>`;
+  const btns=asks?`<div class="text-xs text-slate-500 mb-2">Насколько легко вспомнили?${last?' Затем — результат.':''}</div>
+   <div class="grid grid-cols-3 gap-2">${gb(0,'Сложно','text-amber-800 bg-amber-100 hover:bg-amber-200')}${gb(1,'Нормально','text-white bg-gradient-to-r from-sky-500 to-blue-600')}${gb(2,'Легко','text-emerald-800 bg-emerald-100 hover:bg-emerald-200')}</div>`
+   :`<button onclick="next()" class="w-full py-3 rounded-xl text-white font-semibold bg-gradient-to-r from-sky-500 to-blue-600">${last?'Показать результат':'Далее →'}</button>`;
+  $('act').innerHTML=`<div class="mb-3 font-medium ${ok?'text-emerald-600':'text-red-500'}">${ok?'✓ Верно!':(timedOut&&!c.sel.size?'⏰ Время вышло':'✕ Неверно')}${timedOut&&c.sel.size?'<div class="text-xs font-normal text-slate-400 mt-0.5">⏰ Время вышло — засчитан ваш текущий выбор</div>':''}${sr?'<div class="text-xs font-normal text-slate-400 mt-0.5">Следующее повторение: '+whenText(sr.due)+'</div>':''}</div>${btns}`;
+}
+/* Оценка сложности после верного ответа: «Нормально» уже записано, остальные оценки пересчитываются от состояния до ответа */
+function grade(g){
+  const c=run&&run.cur;if(!c||!c.done||c.graded)return;c.graded=true;
+  if(g!==1)srRecord(c.zid,c.i,true,g,c.prev);
+  next();
+}
+function exitRun(){if(!confirm('Прервать тест? Лучший результат квиза не изменится.'))return;stopTimer();if(run.review)showReview();else openQuiz(run.zid)}
+function next(){run.pos++;run.pos>=run.order.length?finish():showQ()}
+function finish(){
+  setFocus(false);
+  const z=run.review?null:db.find(x=>x.id===run.zid),total=run.order.length,pct=Math.round(run.score/total*100);
+  let newBest='';
+  if(run.full&&z&&(z.best==null||pct>z.best)){z.best=pct;save();newBest='<div class="text-sm text-cyan-600 mt-1">🏆 Новый лучший результат!</div>'}
+  renderList();
+  $('view').innerHTML=`<div class="fade pg split">
+  <div class="bg-white rounded-2xl border border-sky-100 shadow-sm p-8 text-center">
+   <div class="text-slate-500">${run.review?'Результат повторения':'Ваш результат'}</div>
+   <div class="text-6xl font-extrabold bg-gradient-to-r from-sky-500 to-blue-600 bg-clip-text text-transparent my-2">${pct}%</div>
+   <div class="text-lg text-slate-700">Правильных ответов: <b>${run.score}</b> из <b>${total}</b></div>${newBest}
+   <div class="h-3 rounded-full bg-sky-100 overflow-hidden mt-5"><div class="h-full bg-gradient-to-r from-sky-400 to-blue-500" style="width:${pct}%"></div></div>
+   <div class="flex flex-col sm:flex-row gap-3 mt-6">
+    ${run.wrong.length?'<button onclick="startRun(true)" class="flex-1 py-3 rounded-xl text-white font-semibold bg-gradient-to-r from-sky-500 to-blue-600">Пройти заново только ошибки</button>':''}
+    ${run.review?'<button onclick="showReview()" class="flex-1 py-3 rounded-xl font-semibold text-sky-700 bg-sky-100 hover:bg-sky-200">К разделу «Повторение»</button>':'<button onclick="openQuiz(curId)" class="flex-1 py-3 rounded-xl font-semibold text-sky-700 bg-sky-100 hover:bg-sky-200">Пройти заново целиком</button>'}</div></div>
+  ${run.wrong.length?`<h2 class="font-bold text-sky-900 text-lg">Разбор ошибок</h2>`+run.wrong.map(w=>{const zz=db.find(x=>x.id===(w.zid||run.zid)),q=zz.questions[w.i];return `<div class="bg-white rounded-2xl border border-red-100 p-5">
+    ${run.review?'<div class="text-xs font-medium text-cyan-600 mb-1">'+esc(zz.title)+'</div>':''}
+    <div class="font-semibold text-slate-800 mb-3">${esc(q.q)}</div>
+    <div class="text-sm"><span class="text-red-500 font-medium">Ваш ответ:</span> ${w.sel.length?w.sel.map(esc).join('; '):'—'}</div>
+    <div class="text-sm mt-1"><span class="text-emerald-600 font-medium">Правильно:</span> ${q.opts.filter(o=>o.c).map(o=>esc(o.t)).join('; ')}</div></div>`}).join(''):'<div class="text-center text-emerald-600 font-medium">Без ошибок — отличная работа! 🎉</div>'}
+  </div>`;
+}
+
+/* ---------- Экспорт / импорт ---------- */
+let expName='quiz-base.json',expType='application/json',siteFiles=null;
+function openExp(text,title,name,type){siteFiles=null;$('msite').classList.add('hidden');$('mboth').classList.add('hidden');$('mdl').textContent='Скачать файл';expName=name;expType=type;$('mtitle').textContent=title;$('exp').value=text;$('modal').classList.remove('hidden');$('modal').classList.add('flex')}
+function exportDb(){openExp(JSON.stringify({app:'quizlib',version:2,quizzes:db,folders},null,2),'Резервная копия базы','quiz-base.json','application/json')}
+/* «Скачать сайт»: база квизов больше НЕ встраивается в HTML. Сайт состоит из двух файлов в одной папке:
+   index.html (интерфейс и код) и quizzes.json (база квизов — текущие квизы из этого браузера вместе с прогрессом). */
+function buildIndexHtml(){
+  const d=new DOMParser().parseFromString(SRC_HTML,'text/html');
+  d.querySelectorAll('style:not(#app-style)').forEach(e=>e.remove());
+  d.documentElement.classList.remove('dark');if(!d.documentElement.getAttribute('class'))d.documentElement.removeAttribute('class');/* тема — личный выбор, в файл сайта не попадает */
+  d.querySelectorAll('script').forEach(s=>{if(s.id!=='app-js'&&s.id!=='theme-js'&&!/cdn\.tailwindcss\.com|cdnjs\.cloudflare\.com/.test(s.getAttribute('src')||''))s.remove()});
+  return '<!DOCTYPE html>\n'+d.documentElement.outerHTML;
+}
+function buildSite(){
+  siteFiles=[
+    {name:'index.html',type:'text/html',text:buildIndexHtml()},
+    {name:'quizzes.json',type:'application/json',text:stringifyBase(db)}
+  ];
+  showSiteFile(0);
+}
+function showSiteFile(i){
+  const f=siteFiles[i];expName=f.name;expType=f.type;
+  $('mtitle').textContent='Сайт: два файла в одной папке';
+  $('exp').value=f.text;
+  $('msite').classList.remove('hidden');$('mboth').classList.remove('hidden');
+  $('mdl').textContent='Скачать '+f.name;
+  siteFiles.forEach((x,k)=>{$('mtab'+k).className='px-3 py-1.5 rounded-lg text-sm font-medium '+(k===i?'bg-sky-500 text-white':'bg-sky-100 text-sky-700 hover:bg-sky-200')});
+  $('modal').classList.remove('hidden');$('modal').classList.add('flex');
+}
+function dlBoth(){siteFiles&&siteFiles.forEach((f,k)=>setTimeout(()=>dlFile(f.name,f.type,f.text),k*400))}
+function closeModal(){$('modal').classList.add('hidden');$('modal').classList.remove('flex')}
+function copyExp(){const t=$('exp');t.select();try{navigator.clipboard.writeText(t.value)}catch(e){document.execCommand('copy')}}
+function dlFile(name,type,text){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();a.remove()}
+function dlExp(){dlFile(expName,expType,$('exp').value)}
+async function importDb(inp){
+  const f=inp.files[0];if(!f)return;
+  try{
+    const d=JSON.parse(await f.text());const arr=Array.isArray(d)?d:d.quizzes;
+    if(!Array.isArray(arr))throw 0;
+    let n=0;for(const z of arr){if(!z||!z.title||!Array.isArray(z.questions))continue;
+      const ex=db.find(x=>x.id===z.id);
+      if(ex){const old=ex.questions;Object.assign(ex,z);carryProgress(old,ex.questions)}/* прогресс из файла и из базы объединяется — побеждает более свежий */
+      else db.push({id:z.id||'q'+Date.now()+n,title:z.title,questions:z.questions,best:z.best??null,...(typeof z.folder==='string'&&z.folder.trim()?{folder:z.folder.trim()}:{})});n++}
+    if(!Array.isArray(d)&&Array.isArray(d.folders))for(const f of d.folders){const nm=f&&typeof f.name==='string'?f.name.trim():'';if(nm&&!folders.some(x=>x.name===nm))folders.push({name:nm,open:f.open!==false})}
+    saveFolders();
+    srNormalizeAll();save();renderList();alert('Импортировано квизов: '+n);
+  }catch(e){alert('Не удалось прочитать файл: неверный формат JSON')}
+  inp.value='';
+}
+
+/* ---------- Тема ---------- */
+function applyTheme(dark){
+  document.documentElement.classList.toggle('dark',dark);
+  document.querySelectorAll('.themeBtn').forEach(b=>{b.textContent=dark?'☀️':'🌙'});
+}
+function toggleTheme(){
+  const d=!document.documentElement.classList.contains('dark');
+  try{localStorage.setItem('quizlib_theme',d?'dark':'light')}catch(e){}
+  applyTheme(d);
+}
+applyTheme(document.documentElement.classList.contains('dark'));
+boot();
+</script></body></html>
